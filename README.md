@@ -6,14 +6,17 @@ lalu melaporkan atau menolak resource sesuai mode policy.
 
 ## Tujuan
 
-Lab ini menerapkan dua guardrail di namespace `policy-lab`:
+Lab ini menerapkan tiga guardrail di namespace `policy-lab`:
 
 1. Tolak image tanpa tag atau dengan tag `:latest`; izinkan tag versi eksplisit
    atau digest.
-2. Catat Pod yang container biasa atau init container-nya tidak punya CPU dan
+2. Tolak Pod jika container biasa atau init container-nya tidak punya CPU dan
    memory request serta memory limit.
+3. Tolak container `privileged` dan container yang tidak mengatur `runAsNonRoot`
+   menjadi `true`. Nilai pada container yang eksplisit mengesampingkan nilai
+   dari Pod security context.
 
-Kedua policy memakai mode `Deny`. Policy resource sebelumnya diuji dalam mode
+Semua policy memakai mode `Deny`. Policy resource sebelumnya diuji dalam mode
 `Audit` untuk melihat pelanggaran di PolicyReport sebelum request mulai ditolak.
 
 Policy hanya mencocokkan namespace `policy-lab`. Namespace dan policy latihan
@@ -121,6 +124,18 @@ Untuk policy image, dua contoh bad ditolak oleh admission. Pod `good` lulus dan
 tercatat di PolicyReport. Karena Pod yang ditolak tidak pernah dibuat,
 PolicyReport tidak selalu menyimpan hasil untuk Pod bad dalam mode `Deny`.
 
+Uji guardrail keamanan dengan tiga manifest berikut:
+
+```bash
+microk8s kubectl apply -f examples/security-good.yaml
+microk8s kubectl apply -f examples/security-privileged.yaml
+microk8s kubectl apply -f examples/security-root.yaml
+```
+
+`security-good` seharusnya diterima. Dua contoh lain seharusnya ditolak: satu
+meminta mode privileged, dan satu lagi mencoba mengesampingkan pengaturan Pod
+`runAsNonRoot: true` dengan `runAsNonRoot: false` pada container.
+
 Untuk kembali ke mode Audit, ubah `validationActions` di policy resource menjadi
 `Audit` lalu terapkan ulang. Dalam mode Audit, API server menerima Pod dan
 Kyverno mencatat pelanggarannya.
@@ -129,7 +144,9 @@ Kyverno mencatat pelanggarannya.
 
 Test suite menentukan hasil yang diharapkan untuk setiap pasangan policy dan
 Pod contoh. Kyverno CLI mengevaluasi policy secara lokal; GitHub Actions
-menjalankan perintah yang sama pada setiap push dan pull request.
+menjalankan perintah yang sama pada setiap push dan pull request. Test keamanan
+berada di `tests/container-security/` dan menguji satu kasus lolos serta dua
+kasus yang seharusnya ditolak.
 
 Pasang Kyverno CLI `v1.20.0` di komputer, lalu jalankan:
 
@@ -149,7 +166,10 @@ microk8s kubectl delete --ignore-not-found=true \
   -f examples/pod-bad.yaml \
   -f examples/pod-untagged.yaml \
   -f examples/pod-good.yaml \
-  -f examples/pod-no-resource-budget.yaml
+  -f examples/pod-no-resource-budget.yaml \
+  -f examples/security-good.yaml \
+  -f examples/security-privileged.yaml \
+  -f examples/security-root.yaml
 ```
 
 ## Batasan aturan pertama
