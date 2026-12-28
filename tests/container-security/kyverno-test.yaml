@@ -1,0 +1,30 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: container-security-baseline
+policies:
+  - ../../policies/container-security-baseline.yaml
+resources:
+  - ../../examples/security-good.yaml
+  - ../../examples/security-privileged.yaml
+  - ../../examples/security-root.yaml
+variables: values.yaml
+results:
+  - isValidatingPolicy: true
+    policy: container-security-baseline
+    resources:
+      - policy-lab/security-good
+    kind: Pod
+    result: pass
+  - isValidatingPolicy: true
+    policy: container-security-baseline
+    resources:
+      - policy-lab/security-privileged
+    kind: Pod
+    result: fail
+  - isValidatingPolicy: true
+    policy: container-security-baseline
+    resources:
+      - policy-lab/security-root
+    kind: Pod
+    result: fail

@@ -1,0 +1,44 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: container-security-baseline
+  annotations:
+    policies.kyverno.io/title: Require non-root containers and block privileged mode
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: policy-lab
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(container,
+          !has(container.securityContext) ||
+          !has(container.securityContext.privileged) ||
+          container.securityContext.privileged != true)
+      message: Privileged containers are not allowed.
+    - expression: >-
+        variables.allContainers.all(container,
+          (has(container.securityContext) &&
+            has(container.securityContext.runAsNonRoot) &&
+            container.securityContext.runAsNonRoot == true) ||
+          ((!has(container.securityContext) ||
+              !has(container.securityContext.runAsNonRoot)) &&
+            has(object.spec.securityContext) &&
+            has(object.spec.securityContext.runAsNonRoot) &&
+            object.spec.securityContext.runAsNonRoot == true))
+      message: Every container must run as non-root, set on the container or Pod security context.
