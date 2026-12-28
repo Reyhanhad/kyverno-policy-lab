@@ -1,0 +1,11 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: policy-lab-values
+namespaces:
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: policy-lab
+      labels:
+        kubernetes.io/metadata.name: policy-lab

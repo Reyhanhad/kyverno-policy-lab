@@ -1,0 +1,47 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: kyverno-policy-lab
+policies:
+  - policies/no-latest-image.yaml
+  - policies/container-resource-baseline.yaml
+resources:
+  - examples/pod-bad.yaml
+  - examples/pod-untagged.yaml
+  - examples/pod-good.yaml
+  - examples/pod-no-resource-budget.yaml
+variables: tests/values.yaml
+results:
+  - isValidatingPolicy: true
+    policy: no-latest-image
+    resources:
+      - policy-lab/bad-latest-image
+    kind: Pod
+    result: fail
+  - isValidatingPolicy: true
+    policy: no-latest-image
+    resources:
+      - policy-lab/bad-untagged-image
+    kind: Pod
+    result: fail
+  - isValidatingPolicy: true
+    policy: no-latest-image
+    resources:
+      - policy-lab/good-pinned-image
+      - policy-lab/missing-resource-budget
+    kind: Pod
+    result: pass
+  - isValidatingPolicy: true
+    policy: container-resource-baseline
+    resources:
+      - policy-lab/bad-latest-image
+      - policy-lab/bad-untagged-image
+      - policy-lab/good-pinned-image
+    kind: Pod
+    result: pass
+  - isValidatingPolicy: true
+    policy: container-resource-baseline
+    resources:
+      - policy-lab/missing-resource-budget
+    kind: Pod
+    result: fail

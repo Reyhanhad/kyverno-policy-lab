@@ -1,0 +1,28 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: no-latest-image
+  annotations:
+    policies.kyverno.io/title: Require pinned container image references
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: medium
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: policy-lab
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        object.spec.containers.all(container,
+          image(container.image).digest() != '' ||
+          image(container.image).tag() != 'latest')
+      message: >-
+        Set an explicit image version other than latest, or pin the image by
+        digest. Untagged images resolve to latest and are not allowed.

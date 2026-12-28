@@ -1,0 +1,26 @@
+name: Validate Kyverno policies
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  kyverno-test:
+    name: Policy behavior tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Kyverno CLI
+        uses: kyverno/action-install-cli@v0.2.0
+        with:
+          release: v1.20.0
+
+      - name: Run policy tests
+        run: kyverno test . --require-tests --detailed-results
