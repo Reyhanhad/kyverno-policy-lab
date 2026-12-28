@@ -5,6 +5,7 @@ metadata:
 policies:
   - policies/no-latest-image.yaml
   - policies/container-resource-baseline.yaml
+  - policies/container-security-baseline.yaml
 resources:
   - examples/pod-bad.yaml
   - examples/pod-untagged.yaml
@@ -45,3 +46,12 @@ results:
       - policy-lab/missing-resource-budget
     kind: Pod
     result: fail
+  - isValidatingPolicy: true
+    policy: container-security-baseline
+    resources:
+      - policy-lab/bad-latest-image
+      - policy-lab/bad-untagged-image
+      - policy-lab/good-pinned-image
+      - policy-lab/missing-resource-budget
+    kind: Pod
+    result: pass

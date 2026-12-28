@@ -4,6 +4,8 @@ metadata:
   name: bad-untagged-image
   namespace: policy-lab
 spec:
+  securityContext:
+    runAsNonRoot: true
   containers:
     - name: nginx
       image: nginx
